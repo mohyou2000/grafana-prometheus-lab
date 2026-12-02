@@ -1,0 +1,66 @@
+# Prometheus alerting rules for the lab hosts.
+# Lab / learning project: thresholds are loose on purpose so the lab stays
+# quiet unless something is really wrong. Tune before trusting them anywhere.
+#
+# Load from prometheus.yml:
+#   rule_files:
+#     - alerting/*.yml
+
+groups:
+  - name: host-health
+    rules:
+      - alert: InstanceDown
+        expr: up == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Target {{ $labels.instance }} is down"
+          description: "Prometheus has not scraped {{ $labels.instance }} for more than 2 minutes."
+
+      - alert: HighCPUUsage
+        expr: 100 - (avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 90
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High CPU on {{ $labels.instance }}"
+          description: "CPU usage above 90% for 10 minutes (current: {{ $value | printf \"%.1f\" }}%)."
+
+      - alert: HighMemoryUsage
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 90
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High memory on {{ $labels.instance }}"
+          description: "Less than 10% memory available for 10 minutes (current: {{ $value | printf \"%.1f\" }}%)."
+
+      - alert: DiskAlmostFull
+        expr: (1 - (node_filesystem_avail_bytes{fstype!~"tmpfs|overlay"} / node_filesystem_size_bytes{fstype!~"tmpfs|overlay"})) * 100 > 85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Disk filling on {{ $labels.instance }} ({{ $labels.mountpoint }})"
+          description: "Filesystem above 85% used (current: {{ $value | printf \"%.1f\" }}%)."
+
+      - alert: NodeExporterDown
+        expr: absent(node_exporter_build_info)
+        for: 5m
+        labels:
+          severity: info
+        annotations:
+          summary: "No node_exporter metrics at all"
+          description: "The node_exporter scrape target is missing entirely; check the lab stack."
+
+  - name: pipeline
+    rules:
+      # Always-firing heartbeat. If your alertmanager/notification channel
+      # stops receiving this, alerting itself is broken.
+      - alert: Watchdog
+        expr: vector(1)
+        labels:
+          severity: info
+        annotations:
+          summary: "Watchdog: alerting pipeline alive"
