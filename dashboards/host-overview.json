@@ -1,0 +1,15 @@
+{
+  "title": "Host overview (lab)",
+  "uid": "host-overview-lab",
+  "schemaVersion": 39,
+  "refresh": "30s",
+  "time": {"from": "now-1h", "to": "now"},
+  "panels": [
+    {"id": 1, "type": "timeseries", "title": "CPU usage %", "gridPos": {"x": 0, "y": 0, "w": 12, "h": 8},
+     "targets": [{"expr": "100 - (avg(rate(node_cpu_seconds_total{mode=\"idle\"}[5m])) * 100)", "refId": "A"}]},
+    {"id": 2, "type": "timeseries", "title": "Memory used %", "gridPos": {"x": 12, "y": 0, "w": 12, "h": 8},
+     "targets": [{"expr": "100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)", "refId": "A"}]},
+    {"id": 3, "type": "gauge", "title": "Root disk used %", "gridPos": {"x": 0, "y": 8, "w": 8, "h": 8},
+     "targets": [{"expr": "100 - (node_filesystem_avail_bytes{mountpoint=\"/\"} / node_filesystem_size_bytes{mountpoint=\"/\"} * 100)", "refId": "A"}]}
+  ]
+}
