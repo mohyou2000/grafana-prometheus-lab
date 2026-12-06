@@ -1,14 +1,21 @@
 services:
   prometheus:
     image: prom/prometheus:latest
-    volumes: ["./prometheus.yml:/etc/prometheus/prometheus.yml:ro"]
-    ports: ["9090:9090"]
+    volumes:
+    - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+    - 9090:9090
   node-exporter:
     image: prom/node-exporter:latest
   grafana:
     image: grafana/grafana:latest
     volumes:
-      - ./provisioning:/etc/grafana/provisioning:ro
-      - ./dashboards:/var/lib/grafana/dashboards:ro
-    ports: ["3000:3000"]
-    depends_on: [prometheus]
+    - ./provisioning:/etc/grafana/provisioning:ro
+    - ./dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+    - 3000:3000
+    depends_on:
+    - prometheus
+    environment:
+    - GF_INSTALL_PLUGINS=alexanderzobnin-zabbix-app
+    - GF_SECURITY_ADMIN_PASSWORD=admin

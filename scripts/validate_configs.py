@@ -92,6 +92,38 @@ def main():
             ),
         )
 
+    zabbix_ds = load_yaml("provisioning/datasources/zabbix.yml")
+    if zabbix_ds is not None:
+        check("provisioning/datasources/zabbix.yml parses as YAML", True)
+        check(
+            "zabbix datasource uses the grafana-zabbix plugin type",
+            any(d.get("type") == "alexanderzobnin-zabbix-datasource"
+                for d in zabbix_ds.get("datasources", [])),
+        )
+        check(
+            "zabbix datasource points at an api_jsonrpc.php endpoint",
+            any("api_jsonrpc.php" in str(d.get("url", ""))
+                for d in zabbix_ds.get("datasources", [])),
+        )
+
+    import json as _json
+    dashboards = sorted(glob.glob(os.path.join(REPO_ROOT, "dashboards", "*.json")))
+    check("at least one dashboard JSON exists", len(dashboards) > 0)
+    for path in dashboards:
+        rel = os.path.relpath(path, REPO_ROOT)
+        try:
+            with open(path) as handle:
+                dash = _json.load(handle)
+            check("{} parses as JSON".format(rel), True)
+        except ValueError as exc:
+            check("{} parses as JSON ({})".format(rel, exc), False)
+            continue
+        check("{} has uid, title and schemaVersion".format(rel),
+              bool(dash.get("uid")) and bool(dash.get("title")) and bool(dash.get("schemaVersion")))
+        check("{} has at least one panel".format(rel), len(dash.get("panels", [])) > 0)
+        panel_ids = [p.get("id") for p in dash.get("panels", [])]
+        check("{} panel ids are unique".format(rel), len(panel_ids) == len(set(panel_ids)))
+
     compose = load_yaml("docker-compose.yml")
     if compose is not None:
         check("docker-compose.yml parses as YAML", True)
