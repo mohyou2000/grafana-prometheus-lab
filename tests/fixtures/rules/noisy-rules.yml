@@ -1,0 +1,117 @@
+# Deliberately broken alert rules for tests/test_audit_alerts.py.
+# Every rule here trips one audit check; the comment says which.
+groups:
+  - name: noisy
+    rules:
+      - alert: FlappyCPU            # no for
+        expr: node_load1 > 4
+        labels:
+          severity: warning
+        annotations:
+          summary: "Load is high on {{ $labels.instance }}"
+
+      - alert: NoSeverity           # no severity label
+        expr: node_filesystem_avail_bytes < 1073741824
+        for: 5m
+        annotations:
+          summary: "Disk low on {{ $labels.instance }}"
+
+      - alert: OddSeverity          # severity outside the three the lab routes on
+        expr: node_load5 > 8
+        for: 15m
+        labels:
+          severity: page
+        annotations:
+          summary: "5 minute load high"
+
+      - alert: NoSummary            # no summary annotation
+        expr: node_load15 > 12
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          description: "15 minute load above 12."
+
+      - alert: SingleScrape         # for shorter than two scrapes
+        expr: node_load1 > 20
+        for: 5s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Load very high on {{ $labels.instance }}"
+
+      - alert: CriticalTooSlow      # critical that waits two hours
+        expr: node_memory_MemAvailable_bytes < 100000000
+        for: 2h
+        labels:
+          severity: critical
+        annotations:
+          summary: "Little memory available on {{ $labels.instance }}"
+
+      - alert: WrongLabel           # prints a label the aggregation drops
+        expr: avg by (instance) (node_memory_MemAvailable_bytes) < 100000000
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Memory low on {{ $labels.instance }} ({{ $labels.mountpoint }})"
+
+      - alert: ImpossiblePercent    # threshold outside 0-100 on a percentage
+        expr: avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100 > 150
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Idle above 150 percent on {{ $labels.instance }}"
+
+      - alert: UnreadableFor        # for that Prometheus cannot read
+        expr: node_load1 > 100
+        for: 10 minutes
+        labels:
+          severity: warning
+        annotations:
+          summary: "Load above 100"
+
+      - alert: Duplicate
+        expr: up == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Target down"
+
+      - alert: Duplicate           # same name again in the same group
+        expr: node_time_seconds < 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Clock before the epoch"
+
+      - alert: SameExpression      # same expression as the first Duplicate
+        expr: up == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Target down, again"
+
+      - alert: BothKinds           # alert and record on one rule
+        record: instance:up:sum
+        expr: sum(up)
+        labels:
+          severity: warning
+
+      - alert: NoExpression        # no expression at all
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Nothing to evaluate"
+
+      - alert: Watchdog            # always firing, and that is the point
+        expr: vector(1)
+        labels:
+          severity: info
+        annotations:
+          summary: "Alerting pipeline alive"
